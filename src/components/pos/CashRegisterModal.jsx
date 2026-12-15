@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { X } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
+import { X, Loader2, AlertCircle, Unlock, Lock } from 'lucide-react'
 import { posService } from '../../services/pos'
 import { formatPrice } from '../../utils/helpers'
+
+const OPENING_QUICK_AMOUNTS = [0, 50000, 100000, 200000]
 
 export default function CashRegisterModal({
   isOpen,
@@ -14,184 +16,220 @@ export default function CashRegisterModal({
 }) {
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState('')
-  const formRef = useRef(null)
-
-  useEffect(() => {
-    if (isOpen) {
-      setError('')
-    }
-  }, [isOpen])
-
-  if (!isOpen) return null
+  const [amount, setAmount] = useState('')
+  const [notes, setNotes] = useState('')
 
   const isClosing = !!cashRegister
 
+  /* Cada vez que se abre, el formulario arranca limpio */
+  useEffect(() => {
+    if (!isOpen) return
+    setError('')
+    setNotes('')
+    setAmount(cashRegister ? String(cashRegister.current_amount ?? 0) : '0')
+  }, [isOpen, cashRegister])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !isProcessing) onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isOpen, isProcessing, onClose])
+
+  const initial = Number(cashRegister?.initial_amount || 0)
+  const expected = Number(cashRegister?.current_amount || 0)
+  const counted = parseFloat(amount) || 0
+  const difference = counted - expected
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isProcessing) return
     setError('')
     setIsProcessing(true)
     try {
-      const formData = new FormData(e.target)
+      const cleanNotes = notes.trim() || undefined
       if (isClosing) {
-        const closingAmount = parseFloat(formData.get('closingAmount') || 0)
-        const notes = formData.get('notes') || undefined
-        await posService.closeCashRegister({ closingAmount, notes })
+        await posService.closeCashRegister({ closingAmount: counted, notes: cleanNotes })
         onClosed()
         onCurrentChange()
       } else {
-        const openingAmount = parseFloat(formData.get('openingAmount') || 0)
-        const notes = formData.get('notes') || undefined
-        const data = await posService.openCashRegister({ openingAmount, notes })
-        if (data.cashRegister) {
-          onOpened(data.cashRegister)
-        }
+        const data = await posService.openCashRegister({ openingAmount: counted, notes: cleanNotes })
+        if (data.cashRegister) onOpened(data.cashRegister)
         onCurrentChange()
       }
-    } catch (error) {
-      console.error('Cash register action error:', error)
-      setError(error.response?.data?.error || 'Error al procesar la caja')
+    } catch (err) {
+      console.error('Cash register action error:', err)
+      setError(err.response?.data?.error || 'No pudimos procesar la caja. Inténtalo de nuevo.')
     } finally {
       setIsProcessing(false)
     }
   }
 
-  const handleOverlayClick = (e) => {
-    if (e.target === e.currentTarget) onClose()
-  }
+  const Icon = isClosing ? Lock : Unlock
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={handleOverlayClick}
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: 'spring', damping: 25 }}
-          className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-auto"
-        >
-          <div className="p-6 border-b border-charcoal-100">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-xl text-primary-900">
-                {isClosing ? 'Cerrar caja' : 'Abrir caja'}
-              </h2>
-              <button
-                onClick={onClose}
-                className="p-2 text-primary-900/50 hover:text-primary-900 hover:bg-charcoal-100 rounded-lg transition-colors"
-                aria-label="Cerrar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
-            {error && (
-              <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-                {error}
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-primary-950/60 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(e) => { if (e.target === e.currentTarget && !isProcessing) onClose() }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cash-register-title"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 20 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+              className="mx-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-card-hover"
+            >
+              <div className="flex items-center justify-between border-b border-dark-border p-5 sm:p-6">
+                <div className="flex items-center gap-3">
+                  <span className="icon-tile h-11 w-11" aria-hidden="true">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 id="cash-register-title" className="font-display text-xl font-bold text-primary-900">
+                      {isClosing ? 'Cerrar caja' : 'Abrir caja'}
+                    </h2>
+                    <p className="text-sm text-neutral-600">
+                      {isClosing ? 'Cuenta el efectivo y registra el cierre.' : 'Indica con cuánto efectivo empiezas el turno.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isProcessing}
+                  className="-mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black"
+                  aria-label="Cerrar"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
-            )}
 
-            {isClosing ? (
-              <>
-                {cashRegister && (
-                  <div className="bg-charcoal-50 rounded-xl p-4 space-y-2">
-                    <p className="text-sm text-primary-900/70">Monto inicial:</p>
-                    <p className="font-bold text-lg text-primary-900">{formatPrice(cashRegister.initial_amount)}</p>
-                    <p className="text-sm text-primary-900/70">Monto actual:</p>
-                    <p className="font-bold text-lg text-primary-900">{formatPrice(cashRegister.current_amount)}</p>
-                    <p className="text-sm text-primary-900/70 mt-2">Total vendido:</p>
-                    <p className="font-bold text-lg text-charcoal-600">{formatPrice((cashRegister.current_amount || 0) - (cashRegister.initial_amount || 0))}</p>
+              <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
+                {error && (
+                  <div role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                    {error}
                   </div>
                 )}
 
+                {isClosing && (
+                  <dl className="space-y-2 rounded-xl bg-neutral-100 p-4 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-neutral-600">Monto inicial</dt>
+                      <dd className="font-semibold text-primary-900">{formatPrice(initial)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-neutral-600">Ventas del turno</dt>
+                      <dd className="font-semibold text-primary-900">{formatPrice(expected - initial)}</dd>
+                    </div>
+                    <div className="flex justify-between border-t border-neutral-300 pt-2">
+                      <dt className="font-medium text-primary-900">Debería haber en caja</dt>
+                      <dd className="font-display text-lg font-bold text-primary-900">{formatPrice(expected)}</dd>
+                    </div>
+                  </dl>
+                )}
+
                 <div>
-                  <label className="block text-sm font-medium text-primary-900/80 mb-1">
-                    Monto de cierre
+                  <label htmlFor="cash-amount" className="label">
+                    {isClosing ? 'Efectivo contado (monto de cierre)' : 'Monto inicial'}
                   </label>
-                  <input
-                    type="number"
-                    name="closingAmount"
-                    step="1000"
-                    min="0"
-                    defaultValue={cashRegister?.current_amount || 0}
-                    placeholder="0"
-                    className="w-full px-4 py-3 border border-charcoal-200 rounded-xl focus:border-primary-600 focus:outline-none text-primary-900"
-                    required
-                  />
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" aria-hidden="true">$</span>
+                    <input
+                      id="cash-amount"
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0"
+                      className="input pl-8 text-lg"
+                      required
+                      autoFocus
+                    />
+                  </div>
+
+                  {!isClosing && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {OPENING_QUICK_AMOUNTS.map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => setAmount(String(value))}
+                          className={`min-h-[36px] rounded-lg border px-3 text-sm font-medium transition-colors ${
+                            counted === value
+                              ? 'border-primary-900 bg-primary-900 text-white'
+                              : 'border-dark-border text-neutral-700 hover:border-primary-900'
+                          }`}
+                        >
+                          {value === 0 ? 'Sin base' : formatPrice(value)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {isClosing && (
+                    <p
+                      aria-live="polite"
+                      className={`mt-2 text-sm font-medium ${
+                        difference === 0 ? 'text-green-700' : difference > 0 ? 'text-accent-700' : 'text-red-600'
+                      }`}
+                    >
+                      {difference === 0
+                        ? 'La caja cuadra exacto'
+                        : difference > 0
+                          ? `Sobrante: ${formatPrice(difference)}`
+                          : `Faltante: ${formatPrice(Math.abs(difference))}`}
+                    </p>
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-primary-900/80 mb-1">
-                    Notas (opcional)
-                  </label>
+                  <label htmlFor="cash-notes" className="label">Notas (opcional)</label>
                   <input
+                    id="cash-notes"
                     type="text"
-                    name="notes"
-                    placeholder="Notas de cierre..."
-                    className="w-full px-4 py-3 border border-charcoal-200 rounded-xl focus:border-primary-600 focus:outline-none text-primary-900"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={isClosing ? 'Ej: diferencia por vuelto pendiente' : 'Ej: turno de la mañana'}
+                    className="input"
                   />
                 </div>
 
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <button
                   type="submit"
                   disabled={isProcessing}
-                  className="btn-primary w-full py-3 font-semibold"
+                  className={`${isClosing ? 'btn-dark' : 'btn-primary'} w-full py-3`}
                 >
-                  {isProcessing ? 'Cerrando...' : 'Cerrar caja'}
-                </motion.button>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-primary-900/80 mb-1">
-                    Monto inicial
-                  </label>
-                  <input
-                    type="number"
-                    name="openingAmount"
-                    step="1000"
-                    min="0"
-                    defaultValue="0"
-                    placeholder="0"
-                    className="w-full px-4 py-3 border border-charcoal-200 rounded-xl focus:border-primary-600 focus:outline-none text-primary-900"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-primary-900/80 mb-1">
-                    Notas (opcional)
-                  </label>
-                  <input
-                    type="text"
-                    name="notes"
-                    placeholder="Notas de apertura..."
-                    className="w-full px-4 py-3 border border-charcoal-200 rounded-xl focus:border-primary-600 focus:outline-none text-primary-900"
-                  />
-                </div>
-
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="submit"
-                  disabled={isProcessing}
-                  className="w-full py-3 font-semibold bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors"
-                >
-                  {isProcessing ? 'Abriendo...' : 'Abrir caja'}
-                </motion.button>
-              </>
-            )}
-          </form>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      {isClosing ? 'Cerrando…' : 'Abriendo…'}
+                    </>
+                  ) : isClosing ? (
+                    'Cerrar caja'
+                  ) : (
+                    'Abrir caja'
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   )
 }
