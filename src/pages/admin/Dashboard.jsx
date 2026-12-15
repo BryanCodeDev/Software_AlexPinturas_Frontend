@@ -11,13 +11,32 @@ import toast from 'react-hot-toast'
 const COLORS = ['#171717', '#FFC400', '#262626', '#CC9D00', '#1F1F1F']
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState(null)
+  const [stats, setStats] = useState({})
   const [salesChart, setSalesChart] = useState(null)
   const [ordersChart, setOrdersChart] = useState(null)
   const [topProducts, setTopProducts] = useState([])
   const [lowStock, setLowStock] = useState([])
-  const [posSummary, setPosSummary] = useState(null)
+  const [posSummary, setPosSummary] = useState({})
   const [loading, setLoading] = useState(true)
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  const fetchWithRetry = async (fn, retries = 3, delayMs = 1000) => {
+    let lastError
+    for (let i = 0; i < retries; i++) {
+      try {
+        return await fn()
+      } catch (error) {
+        lastError = error
+        if (error.response?.status === 429 && i < retries - 1) {
+          await sleep(delayMs * (i + 1))
+          continue
+        }
+        throw error
+      }
+    }
+    throw lastError
+  }
 
   useEffect(() => {
     fetchDashboard()
@@ -28,11 +47,11 @@ export default function AdminDashboard() {
     setLoading(true)
     try {
       const [statsData, salesData, ordersData, topData, lowData] = await Promise.all([
-        adminDashboardService.getStats(),
-        adminDashboardService.getSalesChart({ days: 30 }),
-        adminDashboardService.getOrdersChart({ days: 30 }),
-        adminDashboardService.getTopProducts(10),
-        adminDashboardService.getLowStock(10),
+        fetchWithRetry(() => adminDashboardService.getStats()),
+        fetchWithRetry(() => adminDashboardService.getSalesChart({ days: 30 })),
+        fetchWithRetry(() => adminDashboardService.getOrdersChart({ days: 30 })),
+        fetchWithRetry(() => adminDashboardService.getTopProducts(10)),
+        fetchWithRetry(() => adminDashboardService.getLowStock(10)),
       ])
       setStats(statsData.stats || {})
       setSalesChart(salesData)
@@ -49,11 +68,11 @@ export default function AdminDashboard() {
 
   const fetchPosSummary = async () => {
     try {
-      const posData = await adminPosService.getReportsSummary()
-      setPosSummary(posData || null)
+      const posData = await fetchWithRetry(() => adminPosService.getReportsSummary())
+      setPosSummary(posData || {})
     } catch (error) {
       console.error('Fetch POS summary error:', error)
-      setPosSummary(null)
+      setPosSummary({})
     }
   }
 
@@ -91,8 +110,8 @@ export default function AdminDashboard() {
   })) || []
 
   const pieData = [
-    { name: 'Pagados', value: stats.totalOrders - stats.pendingOrders },
-    { name: 'Pendientes', value: stats.pendingOrders },
+    { name: 'Pagados', value: (stats?.totalOrders || 0) - (stats?.pendingOrders || 0) },
+    { name: 'Pendientes', value: stats?.pendingOrders || 0 },
   ]
 
   return (

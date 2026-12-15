@@ -239,7 +239,7 @@ El frontend sondea <code>GET /api/payments/status/:orderId</code> para mostrar e
     content: `La configuración permite definir los datos del negocio y el entorno.
 
 **Campos configurables (admin):**
-- Nombre, dirección, teléfono, WhatsApp, email, redes sociales (Instagram, Facebook, TikTok, YouTube)
+- Nombre, dirección, teléfono, WhatsApp, email, redes sociales (Instagram, Facebook, TikTok)
 - Logo del sitio (subido a Cloudinary)
 - Zonas de envío: costo por ciudad (ej: Mosquera = $0, Madrid = $5.000)
 - Variables de entorno (backend .env): DB, JWT, Cloudinary, Mercado Pago, email
