@@ -1,8 +1,8 @@
 import api from './api'
 
 export const posService = {
-  async searchProducts(query) {
-    const response = await api.get('/pos/products/search', { params: { q: query } })
+  async searchProducts(query, page = 1) {
+    const response = await api.get('/pos/products/search', { params: { q: query, page } })
     return response.data
   },
 

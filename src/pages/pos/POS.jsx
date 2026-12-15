@@ -79,7 +79,7 @@ export default function POS() {
     const seq = ++searchSeq.current
     setSearchLoading(true)
     try {
-      const data = await posService.searchProducts(query)
+      const data = await posService.searchProducts(query, page)
       if (seq !== searchSeq.current) return
       setSearchResults(data.products || [])
       setSearchPagination({
