@@ -133,7 +133,7 @@ function Categories() {
         <motion.div {...reveal()}><CategoriesHeader /></motion.div>
 
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-          {categories.map((category, index) => {
+          {categories.slice(0, 4).map((category, index) => {
             const Icon = getCategoryIcon(category.name, category.slug)
             return (
               <motion.li key={category.id} {...reveal(Math.min(index, 7) * 0.06)}>
@@ -172,7 +172,7 @@ function FeaturedProducts() {
   useEffect(() => {
     let alive = true
     productService
-      .getFeatured(12)
+      .getFeatured(3)
       .then((data) => { if (alive) setProducts(data.products || []) })
       .catch((error) => console.error('Error loading featured products:', error))
       .finally(() => { if (alive) setLoading(false) })
@@ -185,7 +185,7 @@ function FeaturedProducts() {
         <div className="container-custom">
           <div className="mb-10 h-16 w-72 max-w-full animate-pulse rounded-lg bg-neutral-200" aria-hidden="true" />
           <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-            {[...Array(4)].map((_, i) => <div key={i} className="skeleton h-72 rounded-2xl sm:h-80" />)}
+            {[...Array(3)].map((_, i) => <div key={i} className="skeleton h-72 rounded-2xl sm:h-80" />)}
           </div>
         </div>
       </section>
@@ -504,9 +504,9 @@ export default function Home() {
       />
       <MotionConfig reducedMotion="user">
         <Hero />
+        <FeaturedProducts />
         <Categories />
         <Projects />
-        <FeaturedProducts />
         <HowItWorks />
         <TrustSection />
         <Brands />
