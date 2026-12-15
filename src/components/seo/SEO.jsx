@@ -96,13 +96,13 @@ export default function SEO({
     url: siteUrl,
     logo: `${siteUrl}/assets/images/Logo.webp`,
     sameAs: [
-      'https://www.facebook.com/AlexPinturas',
-      'https://www.instagram.com/alexpinturas/',
-      'https://www.youtube.com/channel/UCjHDlAs5OBnPGxeopvbED_Q',
+      'https://www.instagram.com/alexpinturass.a.s/',
+      'https://www.facebook.com/people/Alex-Pinturas-SAS/100090631856903/?ref=NONE_xav_ig_profile_page_web#',
+      'https://www.tiktok.com/@alexpinturass.a.s',
     ],
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+573001027616',
+      telephone: '+573058136741',
       contactType: 'customer service',
       availableLanguage: ['Spanish'],
     },

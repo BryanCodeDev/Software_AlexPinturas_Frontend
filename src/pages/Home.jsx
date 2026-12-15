@@ -238,7 +238,7 @@ function Projects() {
           {projects.map(({ icon: Icon, title, desc }, index) => (
             <motion.li key={title} {...reveal(index * 0.07)}>
               <a
-                href={`https://wa.me/573001027616?text=${encodeURIComponent(`Hola, necesito asesoría para un proyecto: ${title}.`)}`}
+                href={`https://wa.me/573058136741?text=${encodeURIComponent(`Hola, necesito asesoría para un proyecto: ${title}.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group card flex h-full flex-col p-5 sm:p-6"
@@ -439,9 +439,7 @@ function AllySection() {
 
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=Calle+77+%2316A-38+Facatativ%C3%A1+Cundinamarca'
 const contacts = [
-  { icon: Headphones, label: 'Servicio al cliente', value: '(+57) 300 102 7616', href: 'tel:+573001027616' },
-  { icon: Phone, label: 'Teléfono fijo', value: '(601) 755 9202', href: 'tel:+576017559202' },
-  { icon: Phone, label: 'Teléfono fijo', value: '(601) 373 7118', href: 'tel:+576013737118' },
+  { icon: Headphones, label: 'Servicio al cliente', value: '+57 305 8136741', href: 'tel:+573058136741' },
   { icon: MapPin, label: 'Sede principal', value: 'Calle 77 # 16A – 38, Facatativá, Cundinamarca', href: MAPS, external: true },
 ]
 

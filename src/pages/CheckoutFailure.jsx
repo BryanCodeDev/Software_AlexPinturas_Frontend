@@ -73,7 +73,7 @@ export default function CheckoutFailure() {
                 Reintentar pago
               </Link>
               <a
-                href={`https://wa.me/573001027616?text=${encodeURIComponent(`Hola, tuve un problema con mi pago del pedido ${orderNumber || ''}. ¿Pueden ayudarme?`)}`}
+                href={`https://wa.me/573058136741?text=${encodeURIComponent(`Hola, tuve un problema con mi pago del pedido ${orderNumber || ''}. ¿Pueden ayudarme?`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp w-full sm:w-auto flex items-center justify-center gap-2"

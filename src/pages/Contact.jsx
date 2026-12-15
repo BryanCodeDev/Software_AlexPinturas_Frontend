@@ -4,18 +4,14 @@ import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-re
 import SEO from '../components/seo/SEO'
 
 // Un solo lugar para el número: cámbialo aquí y se actualiza toda la página.
-const WHATSAPP_NUMBER = '573001027616' // formato wa.me (sin + ni espacios)
-const PHONE_DISPLAY = '(+57) 300 102 7616'
-const PHONE_OFFICE = '(601) 755 9202'
-const PHONE_OFFICE2 = '(601) 373 7118'
+const WHATSAPP_NUMBER = '573058136741' // formato wa.me (sin + ni espacios)
+const PHONE_DISPLAY = '+57 305 8136741'
 const ADDRESS = 'Calle 77 # 16A – 38'
 
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Calle+77+%2316A-38+Facatativ%C3%A1+Cundinamarca'
 
 const contactInfo = [
   { icon: Phone, title: 'Servicio al cliente', value: PHONE_DISPLAY, desc: 'WhatsApp y llamadas las 24 horas', href: `https://wa.me/${WHATSAPP_NUMBER}` },
-  { icon: Phone, title: 'Teléfono', value: PHONE_OFFICE, desc: 'Línea fija principal', href: 'tel:+576017559202' },
-  { icon: Phone, title: 'Teléfono adicional', value: PHONE_OFFICE2, desc: 'Línea fija alternativa', href: 'tel:+576013737118' },
   { icon: MapPin, title: 'Sede principal', value: ADDRESS, desc: 'Facatativá, Cundinamarca. Ver en el mapa.', href: MAPS_URL },
 ]
 
@@ -68,7 +64,7 @@ export default function Contact() {
   return (
     <>
       <SEO
-        title="Contacto | ALEX Pinturas &amp; Asociados S.A.S. - Servicio al cliente (+57) 300 102 7616"
+        title="Contacto | ALEX Pinturas &amp; Asociados S.A.S. - Servicio al cliente +57 305 8136741"
         description={`ALEX Pinturas &amp; Asociados S.A.S. atiende por WhatsApp al ${PHONE_DISPLAY}. Venta y distribución de productos de ferretería y pintura. Envíos a todo Colombia.`}
       />
 

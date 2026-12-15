@@ -11,7 +11,7 @@ import { formatPrice, formatDateTime } from '../../utils/helpers'
 import toast from 'react-hot-toast'
 
 const COMPANY = 'ALEX Pinturas & Asociados S.A.S.'
-const WHATSAPP = '573001027613'
+const WHATSAPP = '573058136741'
 
 /* Estados del pedido: colores solo de la paleta del proyecto */
 const statusConfig = {

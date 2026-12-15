@@ -135,8 +135,8 @@ export default function Navbar() {
               <span className="mx-2 text-white/40" aria-hidden="true">|</span>
               Facatativá, Sabana de Occidente y todo Colombia
             </span>
-            <a href="https://wa.me/573001027616" target="_blank" rel="noopener noreferrer" className="hover:text-accent-500 transition-colors">
-              WhatsApp 24/7: (+57) 300 102 7616
+            <a href="https://wa.me/573058136741" target="_blank" rel="noopener noreferrer" className="hover:text-accent-500 transition-colors">
+              WhatsApp 24/7: +57 305 8136741
             </a>
           </div>
         </div>
@@ -444,7 +444,7 @@ export default function Navbar() {
                 </nav>
 
                 <div className="pb-safe space-y-2 border-t border-dark-border p-4">
-                  <a href="https://wa.me/573001027616" target="_blank" rel="noopener noreferrer" className="btn-whatsapp w-full">
+                  <a href="https://wa.me/573058136741" target="_blank" rel="noopener noreferrer" className="btn-whatsapp w-full">
                     Escribir por WhatsApp
                   </a>
                   <p className="text-center text-xs text-neutral-600">Envío gratis desde $100.000</p>

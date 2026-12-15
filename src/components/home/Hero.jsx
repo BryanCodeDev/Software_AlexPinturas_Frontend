@@ -10,7 +10,7 @@ const images = {
 
 const slides = ['Pinturas para tus espacios', 'Soluciones en pintura y ferretería']
 
-const WHATSAPP = `https://wa.me/573001027616?text=${encodeURIComponent('Hola, necesito asesoría para mi proyecto de pintura.')}`
+const WHATSAPP = `https://wa.me/573058136741?text=${encodeURIComponent('Hola, necesito asesoría para mi proyecto de pintura.')}`
 
 const perks = [
   { icon: Palette, text: 'Colores para cada proyecto' },

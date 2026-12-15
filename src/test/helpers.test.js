@@ -139,11 +139,10 @@ describe('validateEmail', () => {
 
 describe('validatePhone', () => {
   it.each([
-    '3001027616',
-    '300 102 7616',
-    '+57 300 102 7616',
-    '(300) 102-7616',
-    '300-102-7616',
+    '573058136741',
+    '+57 305 8136741',
+    '(305) 813-6741',
+    '305-813-6741',
   ])('acepta %s', (phone) => {
     expect(validatePhone(phone)).toBe(true)
   })

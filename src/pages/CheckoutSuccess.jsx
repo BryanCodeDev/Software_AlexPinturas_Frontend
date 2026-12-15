@@ -72,7 +72,7 @@ export default function CheckoutSuccess() {
 
             {whatsapp && (
               <a
-                href={`https://wa.me/573001027616?text=${encodeURIComponent(`Hola, acabo de hacer el pedido ${orderNumber || ''}. Quiero coordinar el pago y la entrega.`)}`}
+                href={`https://wa.me/573058136741?text=${encodeURIComponent(`Hola, acabo de hacer el pedido ${orderNumber || ''}. Quiero coordinar el pago y la entrega.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp mb-8 w-full py-4 text-lg sm:w-auto"
