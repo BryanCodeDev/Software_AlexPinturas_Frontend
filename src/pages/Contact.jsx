@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-react'
+import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
 import SEO from '../components/seo/SEO'
+import api from '../services/api'
+import toast from 'react-hot-toast'
 
 const WHATSAPP_NUMBER = '573058136741'
 const PHONE_DISPLAY = '+57 305 8136741'
@@ -40,20 +42,27 @@ export default function Contact() {
     message: '',
   })
   const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!e.currentTarget.reportValidity()) return
-    const { name, email, phone, subject, message } = formData
-    const text = [
-      `Hola, soy ${name}.`,
-      `Asunto: ${subject}`,
-      message,
-      `Correo: ${email}`,
-      phone && `Teléfono: ${phone}`,
-    ].filter(Boolean).join('\n')
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
-    setSubmitted(true)
+
+    setSending(true)
+    try {
+      const response = await api.post('/contact', formData)
+      if (response.data.success) {
+        setSubmitted(true)
+        toast.success(response.data.message || 'Mensaje enviado correctamente')
+      } else {
+        toast.error('No se pudo enviar el mensaje. Intenta nuevamente.')
+      }
+    } catch (error) {
+      console.error('Contact form error:', error)
+      toast.error(error.response?.data?.error || 'Error al enviar el mensaje. Intenta nuevamente.')
+    } finally {
+      setSending(false)
+    }
   }
 
   const handleChange = (e) => {
@@ -195,9 +204,18 @@ export default function Contact() {
                       />
                     </div>
 
-                    <button type="submit" className="btn-primary w-full py-4 text-lg gap-3">
-                      <Send className="w-5 h-5" aria-hidden="true" />
-                      Enviar por WhatsApp
+                    <button type="submit" className="btn-primary w-full py-4 text-lg gap-3" disabled={sending}>
+                      {sending ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                          Enviando...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-5 h-5" aria-hidden="true" />
+                          Enviar mensaje
+                        </>
+                      )}
                     </button>
                   </form>
                 )}
