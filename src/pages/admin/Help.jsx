@@ -1,16 +1,20 @@
-import { useState, Fragment } from 'react'
+import { useState, useRef, Fragment } from 'react'
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import {
   BookOpen, BarChart3, Package, Tag, ShoppingCart,
-  Users, Globe, Settings, HelpCircle, DollarSign, Store, Search
+  Users, Globe, Settings, HelpCircle, DollarSign, Store, Search, X,
+  ChevronDown, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import SEO from '../../components/seo/SEO'
+
+const COMPANY = 'ALEX Pinturas & Asociados S.A.S.'
 
 const sections = [
   {
     id: 'overview',
-    title: '¿Qué es ALEX Pinturas &amp; Asociados S.A.S.?',
+    title: `¿Qué es ${COMPANY}?`,
     icon: <Package className="h-4 w-4" />,
-    content: `ALEX Pinturas &amp; Asociados S.A.S. es un sistema integral de e-commerce y punto de venta para la venta de productos de ferretería y pintura. Permite administrar el catálogo de productos, órdenes, inventario, caja registradora POS, pagos en línea, facturación electrónica y reportes de negocio.
+    content: `${COMPANY} es un sistema integral de e-commerce y punto de venta para la venta de productos de ferretería y pintura. Permite administrar el catálogo de productos, órdenes, inventario, caja registradora POS, pagos en línea, facturación electrónica y reportes de negocio.
 
 El sistema opera con **dos canales de venta**:
 - **Tienda Online**: clientes navegan, agregan al carrito y pagan vía Mercado Pago.
@@ -137,7 +141,7 @@ El sistema opera con **dos canales de venta**:
 - **Estado**: <code>is_active</code> (visible), <code>is_featured</code> (destacado)
 
 **Descuentos:**
-- Si <code>original_price &gt; price</code>, se muestra el porcentaje de descuento y el precio tachado
+- Si <code>original_price > price</code>, se muestra el porcentaje de descuento y el precio tachado
 - El cálculo es automático; no se configura un porcentaje manual
 
 **Acciones (solo admin):**
@@ -146,7 +150,7 @@ El sistema opera con **dos canales de venta**:
 - Establecer imagen principal
 
 **Alertas:**
-- El dashboard muestra productos con <code>stock &lt;= min_stock</code>`,
+- El dashboard muestra productos con <code>stock <= min_stock</code>`,
   },
   {
     id: 'categories',
@@ -256,13 +260,13 @@ Solo administradores pueden acceder a la configuración desde el dashboard, bot�
     content: `**P: ¿Cómo abro la caja del POS?**
 R: Desde el dashboard o el sidebar, ve a Caja (<code>/admin/caja</code>). Si no hay caja abierta, el sistema abre el modal automáticamente. Ingresa el monto inicial y confirma.
 
-**P: ¿Puedo un cajero acceder al panel completo?**
+**P: ¿Puede un cajero acceder al panel completo?**
 R: No. El cajero (rol cashier) solo accede a <code>/admin/caja</code>. Si intenta entrar a otras rutas de <code>/admin</code>, es redirigido a la página principal.
 
 **P: ¿Qué pasa si cierro la caja con menos dinero del esperado?**
 R: El sistema calcula la diferencia (<code>difference = cierre - esperado</code>) y la muestra en el reporte de cajas. Si hay faltante, se registra como valor negativo.
 
-**P: ¿Cómo escaneó un código de barras?**
+**P: ¿Cómo escaneo un código de barras?**
 R: En la pantalla de Caja, escribe o escanea el código de barras en el campo superior. Si el código coincide con un producto, se agrega al carrito. Los escáneres USB funcionan como teclado.
 
 **P: ¿Se puede vender sin abrir caja?**
@@ -285,22 +289,28 @@ R: Sí, pero se hace un borrado lógico (<code>deleted_at</code>). El producto d
   },
 ]
 
-const parseInlineBold = (text) => {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g)
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      const inner = part.slice(2, -2)
-      if (inner.startsWith('<code>') && inner.endsWith('</code>')) {
-        return <code key={i} className="font-mono bg-charcoal-600/10 text-charcoal-800 px-1.5 py-0.5 rounded text-[0.8em]">{inner.slice(6, -6)}</code>
-      }
-      return <strong key={i} className="font-semibold text-primary-900">{inner}</strong>
+/* ─────────── Render de texto (mini-markdown) ─────────── */
+
+/* Soporta **negrita** y <code>código</code>. Antes los <code> se veían como texto literal. */
+const INLINE_RE = /(\*\*.+?\*\*|<code>.+?<\/code>)/g
+
+function renderInline(text) {
+  return text.split(INLINE_RE).filter(Boolean).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={i} className="font-semibold text-primary-900">{renderInline(part.slice(2, -2))}</strong>
+    }
+    if (part.startsWith('<code>') && part.endsWith('</code>')) {
+      return (
+        <code key={i} className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[0.85em] text-primary-900">
+          {part.slice(6, -7)}
+        </code>
+      )
     }
     return <Fragment key={i}>{part}</Fragment>
   })
 }
 
-const renderMarkdown = (content) => {
-  const lines = content.split('\n')
+function renderMarkdown(content) {
   const blocks = []
   let listBuffer = []
   let listType = null
@@ -309,26 +319,26 @@ const renderMarkdown = (content) => {
     if (listBuffer.length === 0) return
     const Tag = listType === 'ol' ? 'ol' : 'ul'
     blocks.push(
-      <Tag key={`list-${blocks.length}`} className={`${listType === 'ol' ? 'list-decimal' : 'list-disc'} pl-5 space-y-1 my-3 text-primary-900/70`}>
-        {listBuffer.map((item, i) => <li key={i}>{parseInlineBold(item)}</li>)}
+      <Tag key={`list-${blocks.length}`} className={`${listType === 'ol' ? 'list-decimal' : 'list-disc'} my-3 space-y-1.5 pl-5 text-neutral-700 marker:text-accent-700`}>
+        {listBuffer.map((item, i) => <li key={i}>{renderInline(item)}</li>)}
       </Tag>
     )
     listBuffer = []
     listType = null
   }
 
-  lines.forEach((line, idx) => {
+  content.split('\n').forEach((line, idx) => {
     const trimmed = line.trim()
     if (trimmed.startsWith('### ')) {
       flushList()
-      blocks.push(<h4 key={idx} className="font-display text-lg text-primary-900 mt-5 mb-2 first:mt-0">{trimmed.slice(4)}</h4>)
+      blocks.push(<h4 key={idx} className="mb-2 mt-6 font-display text-lg font-semibold text-primary-900 first:mt-0">{trimmed.slice(4)}</h4>)
       return
     }
-    const numberedMatch = trimmed.match(/^(\d+)\.\s(.*)/)
-    if (numberedMatch) {
+    const numbered = trimmed.match(/^(\d+)\.\s(.*)/)
+    if (numbered) {
       if (listType && listType !== 'ol') flushList()
       listType = 'ol'
-      listBuffer.push(numberedMatch[2])
+      listBuffer.push(numbered[2])
       return
     }
     if (trimmed.startsWith('- ')) {
@@ -337,126 +347,219 @@ const renderMarkdown = (content) => {
       listBuffer.push(trimmed.slice(2))
       return
     }
-    if (trimmed === '') {
-      flushList()
-      return
-    }
     flushList()
-    blocks.push(<p key={idx} className="mb-2.5 leading-relaxed text-primary-900/80">{parseInlineBold(trimmed)}</p>)
+    if (trimmed === '') return
+    blocks.push(<p key={idx} className="mb-3 leading-relaxed text-neutral-700">{renderInline(trimmed)}</p>)
   })
   flushList()
   return blocks
 }
 
-const Help = () => {
-  const [activeSection, setActiveSection] = useState('overview')
-  const [searchQuery, setSearchQuery] = useState('')
+/* Las preguntas frecuentes vienen como "**P: ...**\nR: ..." separadas por línea en blanco */
+function parseFaq(content) {
+  return content
+    .split('\n\n')
+    .map((block) => {
+      const match = block.match(/^\*\*P:\s*(.+?)\*\*\nR:\s*([\s\S]+)$/)
+      return match ? { q: match[1], a: match[2] } : null
+    })
+    .filter(Boolean)
+}
 
-  const filteredSections = sections.filter(
-    (section) =>
-      section.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      section.content.toLowerCase().includes(searchQuery.toLowerCase())
-  )
-
-  const activeContent = sections.find((s) => s.id === activeSection)
-
+function FaqList({ content }) {
+  const [openIndex, setOpenIndex] = useState(0)
+  const items = parseFaq(content)
   return (
-    <>
-      <SEO
-        title="Ayuda | ALEX Pinturas &amp; Asociados S.A.S. Admin"
-        description="Manual del sistema ALEX Pinturas &amp; Asociados S.A.S.: roles, POS, tienda online, pagos y configuración."
-        noindex
-      />
-
-      <div className="space-y-6 min-w-0">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="section-title">Guía del Sistema</h2>
-            <p className="text-sm text-primary-700 mt-1">
-              Manual de uso de ALEX Pinturas &amp; Asociados S.A.S.: roles, POS, tienda online y administración
-            </p>
-          </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-500" />
-            <input
-              type="text"
-              placeholder="Buscar en el manual..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-4 py-2.5 border border-dark-border rounded-xl text-sm bg-white focus:ring-2 focus:ring-charcoal-300/40 focus:border-charcoal-400 outline-none transition-all duration-200 text-primary-900 w-full sm:w-64"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 min-w-0">
-          <div className="lg:col-span-1 min-w-0">
-            <div className="bg-white border border-dark-border rounded-2xl shadow-card p-3 sm:p-4 lg:sticky lg:top-6 min-w-0">
-              <nav className="space-y-1">
-                {filteredSections.map((section) => (
-                  <button
-                    key={section.id}
-                    onClick={() => {
-                      setActiveSection(section.id)
-                      setSearchQuery('')
-                    }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                      activeSection === section.id
-                        ? 'bg-charcoal-600/10 text-charcoal-700 shadow-sm'
-                        : 'text-primary-900/70 hover:text-primary-900 hover:bg-charcoal-50/50'
-                    }`}
-                  >
-                    <span className="flex-shrink-0">{section.icon}</span>
-                    <span className="truncate text-left">{section.title}</span>
-                  </button>
-                ))}
-              </nav>
-              {filteredSections.length === 0 && (
-                <p className="text-sm text-primary-900/40 text-center py-4">
-                  No se encontraron resultados para "{searchQuery}"
-                </p>
+    <ul className="space-y-2">
+      {items.map((item, index) => {
+        const open = openIndex === index
+        return (
+          <li key={item.q} className="overflow-hidden rounded-xl border border-dark-border bg-white">
+            <button
+              type="button"
+              onClick={() => setOpenIndex(open ? -1 : index)}
+              aria-expanded={open}
+              className="flex min-h-[52px] w-full items-center justify-between gap-4 px-4 py-3 text-left font-medium text-primary-900 transition-colors hover:bg-neutral-100/60"
+            >
+              <span>{item.q}</span>
+              <ChevronDown className={`h-5 w-5 flex-shrink-0 text-neutral-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
+                >
+                  <p className="border-t border-dark-border px-4 py-3 leading-relaxed text-neutral-700">{renderInline(item.a)}</p>
+                </motion.div>
               )}
-            </div>
-          </div>
-
-          <div className="lg:col-span-3 min-w-0">
-            <div className="bg-white border border-dark-border rounded-2xl shadow-card p-5 sm:p-8 min-w-0">
-              {activeContent && (
-                <div className="prose prose-sm max-w-none min-w-0">
-                  <div className="flex items-center gap-3 mb-6">
-                    <span className="text-charcoal-600">{sectionIcon(activeContent.id)}</span>
-                    <h3 className="font-display text-2xl text-primary-900 m-0">
-                      {activeContent.title}
-                    </h3>
-                  </div>
-                  <div className="text-sm">
-                    {renderMarkdown(activeContent.content)}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+            </AnimatePresence>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
 function sectionIcon(id) {
   const icons = {
-    overview: <Package className="h-8 w-8" />,
-    roles: <Users className="h-8 w-8" />,
-    dashboard: <BarChart3 className="h-8 w-8" />,
-    pos: <Store className="h-8 w-8" />,
-    'online-store': <Globe className="h-8 w-8" />,
-    products: <Package className="h-8 w-8" />,
-    categories: <Tag className="h-8 w-8" />,
-    orders: <ShoppingCart className="h-8 w-8" />,
-    users: <Users className="h-8 w-8" />,
-    payments: <DollarSign className="h-8 w-8" />,
-    settings: <Settings className="h-8 w-8" />,
-    faq: <HelpCircle className="h-8 w-8" />,
+    overview: Package, roles: Users, dashboard: BarChart3, pos: Store, 'online-store': Globe,
+    products: Package, categories: Tag, orders: ShoppingCart, users: Users, payments: DollarSign,
+    settings: Settings, faq: HelpCircle,
   }
-  return icons[id] || <BookOpen className="h-8 w-8" />
+  const Icon = icons[id] || BookOpen
+  return <Icon className="h-6 w-6" aria-hidden="true" />
+}
+
+const initialSection = () => {
+  if (typeof window === 'undefined') return 'overview'
+  const hash = window.location.hash.replace('#', '')
+  return sections.some((s) => s.id === hash) ? hash : 'overview'
+}
+
+const Help = () => {
+  const [activeSection, setActiveSection] = useState(initialSection)
+  const [searchQuery, setSearchQuery] = useState('')
+  const contentRef = useRef(null)
+
+  const query = searchQuery.trim().toLowerCase()
+  const filteredSections = query
+    ? sections.filter((s) => s.title.toLowerCase().includes(query) || s.content.toLowerCase().includes(query))
+    : sections
+
+  const activeContent = filteredSections.find((s) => s.id === activeSection) || filteredSections[0] || null
+  const activeIndex = activeContent ? sections.findIndex((s) => s.id === activeContent.id) : -1
+  const prev = activeIndex > 0 ? sections[activeIndex - 1] : null
+  const next = activeIndex >= 0 && activeIndex < sections.length - 1 ? sections[activeIndex + 1] : null
+
+  const goTo = (id) => {
+    setActiveSection(id)
+    window.history.replaceState(null, '', `#${id}`)
+    if (window.innerWidth < 1024) {
+      setTimeout(() => contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <SEO
+        title={`Ayuda | ${COMPANY} Admin`}
+        description={`Manual del sistema ${COMPANY}: roles, POS, tienda online, pagos y configuración.`}
+        noindex
+      />
+
+      <div className="min-w-0 space-y-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="eyebrow mb-2">Manual de uso</span>
+            <h1 className="font-display text-2xl font-bold text-primary-900 sm:text-3xl">Guía del sistema</h1>
+            <p className="mt-1 text-neutral-600">Roles, POS, tienda online y administración de {COMPANY}.</p>
+          </div>
+          <div className="relative w-full sm:w-72">
+            <label htmlFor="help-search" className="sr-only">Buscar en el manual</label>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+            <input
+              id="help-search"
+              type="search"
+              placeholder="Buscar en el manual…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="input pl-10 pr-10"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black" aria-label="Limpiar búsqueda">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-4">
+          <aside className="min-w-0 lg:col-span-1">
+            <nav aria-label="Secciones del manual" className="surface p-2 sm:p-3 lg:sticky lg:top-6">
+              <ul className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+                {filteredSections.map((section) => {
+                  const isActive = activeContent?.id === section.id
+                  return (
+                    <li key={section.id} className="flex-shrink-0 lg:flex-shrink">
+                      <button
+                        type="button"
+                        onClick={() => goTo(section.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`flex min-h-[44px] w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors lg:whitespace-normal ${
+                          isActive ? 'bg-accent-100 text-primary-900' : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                        }`}
+                      >
+                        <span className={`flex-shrink-0 ${isActive ? 'text-primary-900' : 'text-neutral-500'}`}>{section.icon}</span>
+                        <span className="text-left">{section.title}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              {filteredSections.length === 0 && (
+                <p className="px-3 py-4 text-center text-sm text-neutral-500">Sin resultados para “{searchQuery}”</p>
+              )}
+            </nav>
+            {query && filteredSections.length > 0 && (
+              <p className="mt-2 px-1 text-xs text-neutral-500" aria-live="polite">
+                {filteredSections.length} {filteredSections.length === 1 ? 'sección coincide' : 'secciones coinciden'}
+              </p>
+            )}
+          </aside>
+
+          <div className="min-w-0 lg:col-span-3" ref={contentRef}>
+            <AnimatePresence mode="wait">
+              {activeContent ? (
+                <motion.article
+                  key={activeContent.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="surface min-w-0 p-5 sm:p-8"
+                >
+                  <header className="mb-6 flex items-center gap-4 border-b border-dark-border pb-5">
+                    <span className="icon-tile h-12 w-12" aria-hidden="true">{sectionIcon(activeContent.id)}</span>
+                    <h2 className="font-display text-xl font-bold text-primary-900 sm:text-2xl">{activeContent.title}</h2>
+                  </header>
+
+                  <div className="text-[0.95rem]">
+                    {activeContent.id === 'faq' ? <FaqList content={activeContent.content} /> : renderMarkdown(activeContent.content)}
+                  </div>
+
+                  <footer className="mt-8 flex flex-col gap-3 border-t border-dark-border pt-5 sm:flex-row sm:justify-between">
+                    {prev ? (
+                      <button type="button" onClick={() => goTo(prev.id)} className="btn-secondary justify-start text-left">
+                        <ChevronLeft className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                        <span className="truncate">{prev.title}</span>
+                      </button>
+                    ) : <span />}
+                    {next && (
+                      <button type="button" onClick={() => goTo(next.id)} className="btn-secondary justify-end text-right">
+                        <span className="truncate">{next.title}</span>
+                        <ChevronRight className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                      </button>
+                    )}
+                  </footer>
+                </motion.article>
+              ) : (
+                <div className="surface px-4 py-16 text-center">
+                  <p className="text-neutral-600">No encontramos nada para “{searchQuery}”.</p>
+                  <button type="button" onClick={() => setSearchQuery('')} className="btn-outline mt-4">Ver todo el manual</button>
+                </div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </MotionConfig>
+  )
 }
 
 export default Help
